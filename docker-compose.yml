@@ -1,0 +1,28 @@
+services:
+  hermes-trader:
+    image: hermes-trader:latest 
+    ports:
+      - ${HERMES_DASHBOARD_PORT}:9119
+    container_name: hermes-trader    # 固定名字
+    build:
+      context: .
+      dockerfile: Dockerfile
+    env_file:
+      - .env
+    environment:
+      # API-KEY
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY}
+      # 配置文件
+      SSH_AUTH_SOCK: /ssh-agent
+      HERMES_UID: "1000"          
+      HERMES_GID: "1000"
+      HERMES_HOME: /opt/data
+      HERMES_DASHBOARD: "1"
+      HERMES_DASHBOARD_HOST: "0.0.0.0" # 宿主可访问
+      HERMES_DASHBOARD_TUI: "1"
+      HERMES_DASHBOARD_INSECURE: "1"
+    command: ["gateway", "run"]
+    volumes:
+      - ${LOCAL_MOUNT_DIR}:/hermes-trader
+      - ${LOCAL_DOTSSH_PATH}:/home/hermes/.ssh:ro # 宿主机ssh
+      - ${LOCAL_HERMES_MOUNT_PATH}:/opt/data # 挂载数据目录

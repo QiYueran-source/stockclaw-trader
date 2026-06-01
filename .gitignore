@@ -1,0 +1,12 @@
+# 虚拟环境
+.env
+
+# 缓存
+__pycache__/
+
+# 开发容器配置
+.devcontainer/
+
+# 日志
+*.log
+logs/
