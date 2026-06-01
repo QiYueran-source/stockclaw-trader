@@ -23,8 +23,8 @@ ENV TZ=Asia/Shanghai
 RUN ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && echo $TZ > /etc/timezone
 
 # 安装RTK 
-ENV RTK_INSTALL_DIR=/usr/local/bin
-RUN curl -fsSL https://raw.githubusercontent.com/rtk-ai/rtk/refs/heads/master/install.sh | sh
+COPY .rely/rtk_0.42.0-1_amd64.deb /tmp/
+RUN dpkg -i /tmp/rtk_0.42.0-1_amd64.deb && rm -f /tmp/rtk_0.42.0-1_amd64.deb
 
 # 拷贝业务代码
 COPY . /hermes-trader

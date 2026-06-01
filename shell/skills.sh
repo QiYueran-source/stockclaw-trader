@@ -7,8 +7,8 @@ cd $ROOT_DIR && source ./.env
 echo $TEST_MSG
 
 # 技能安装
-docker exec -u hermes hermes-trader hermes skills install official/research/arxiv --yes
-docker exec -u hermes hermes-trader hermes skills install official/security/1password --yes
+docker exec -u hermes hermes-trader hermes skills install tushare --yes
+docker exec -u hermes hermes-trader hermes skills install tencent-news --yes
 
 # 查看技能
 docker exec -u hermes hermes-trader hermes skills list
