@@ -2,7 +2,7 @@ services:
   hermes-trader:
     image: hermes-trader:latest 
     ports:
-      - ${HERMES_DASHBOARD_PORT}:9119
+      - 127.0.0.1:${HERMES_DASHBOARD_PORT}:9119 # 仅允许本地访问，远程需ssh转发
     container_name: hermes-trader    # 固定名字
     build:
       context: .
@@ -14,15 +14,23 @@ services:
       DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY}
       TUSHARE_TOKEN: ${TUSHARE_TOKEN}
       TENCENT_NEWS_API_KEY: ${TENCENT_NEWS_API_KEY}
+      # 飞书
+      FEISHU_ALLOWED_USERS: ${FEISHU_ALLOWED_USERS}
+      FEISHU_SECRET: ${FEISHU_SECRET}
+      FEISHU_DOMAIN: ${FEISHU_DOMAIN}
+      FEISHU_CONNECTION_MODE: ${FEISHU_CONNECTION_MODE}
+      FEISHU_APP_ID: ${FEISHU_APP_ID}
       # 配置文件
       SSH_AUTH_SOCK: /ssh-agent
-      HERMES_UID: "1000"          
-      HERMES_GID: "1000"
+      HERMES_UID: "${LOCAL_UID}"          
+      HERMES_GID: "${LOCAL_GID}"
       HERMES_HOME: /opt/data
       HERMES_DASHBOARD: "1"
       HERMES_DASHBOARD_HOST: "0.0.0.0" # 宿主可访问
       HERMES_DASHBOARD_TUI: "1"
       HERMES_DASHBOARD_INSECURE: "1"
+      GATEWAY_SECURITY_ENABLED: true
+      GATEWAY_SECURITY_CREDENTIALS: "${GATEWAY_USER}:${GATEWAY_PASSWORD}"
     command: ["gateway", "run"]
     volumes:
       - ${LOCAL_MOUNT_DIR}:/hermes-trader

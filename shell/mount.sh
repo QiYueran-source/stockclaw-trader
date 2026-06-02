@@ -8,4 +8,6 @@ echo $TEST_MSG
 
 # 创建挂载目录
 sudo mkdir -p ${LOCAL_MOUNT_DIR}
-sudo chown -R 1000:1000 ${LOCAL_MOUNT_DIR}
+sudo mkdir -p ${LOCAL_HERMES_MOUNT_PATH}
+sudo chown -R $LOCAL_UID:$LOCAL_GID ${LOCAL_MOUNT_DIR}
+sudo chown -R $LOCAL_UID:$LOCAL_GID ${LOCAL_HERMES_MOUNT_PATH}

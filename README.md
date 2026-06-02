@@ -23,3 +23,14 @@ chmod +x shell/*.sh
 ./shell/plugings.sh
 ./shell/models.sh
 ```
+
+4.启动Hermes交易员  
+```bash
+docker-compose up -d
+```
+
+5.ssh转发
+```bash
+ssh -L 9119:localhost:服务器暴露端口 远程用户名@你的服务器IP
+```
+然后浏览器访问：http://localhost:9119
