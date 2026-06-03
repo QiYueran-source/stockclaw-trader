@@ -9,7 +9,6 @@ echo $TEST_MSG
 # 技能安装
 export VIRTUAL_ENV='/opt/hermes/.venv'
 docker exec -u hermes hermes-trader hermes skills install official/research/duckduckgo-search --yes
-docker exec -u hermes hermes-trader uv pip install --python $VIRTUAL_ENV/bin/python ddgs
 export TENCENT_NEWS_INSTALL='/home/hermes/.tencent-news-cli'
 curl -fssl https://mat1.gtimg.com/qqcdn/qqnews/cli/hub/tencent-news/setup.sh | sh
 tencent-news-cli apikey-set $TENCENT_NEWS_API_KEY
@@ -19,8 +18,7 @@ docker exec -u hermes hermes-trader hermes skills install tencent-news --yes
 # 本地技能迁移
 docker cp ${ROOT_DIR}/skills/. hermes-trader:/opt/data/skills/
 docker exec -u hermes hermes-trader chown -R hermes:hermes /opt/data/skills
-docker exec -u hermes hermes-trader uv pip install --python $VIRTUAL_ENV/bin/python tushare
-
+docker exec -u hermes hermes-trader find /opt/data/skills -name "*.py" -type f -exec chmod +x {} \;
 
 # 查看技能
 docker exec -u hermes hermes-trader hermes skills list
