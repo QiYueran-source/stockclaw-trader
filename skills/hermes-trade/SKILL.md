@@ -13,7 +13,7 @@ description: "Hermes交易管理技能。用于管理账户信息、交易记录
 
 1. **账户管理**：维护账户基础信息和费用规则配置
 2. **交易管理**：记录交易流水，支持买入、卖出等交易动作
-3. **自选股管理**：管理自选股列表，支持添加、删除、分组
+3. **自选股管理**：维护自选股池、全局状态和交易体系关注关系
 4. **收益统计**：按证券统计持仓数量、成本、已实现收益、未实现收益
 5. **费用计算**：根据账户费率规则计算交易费用
 
@@ -23,7 +23,9 @@ description: "Hermes交易管理技能。用于管理账户信息、交易记录
 hermes-trade/
 ├── SKILL.md                 # 技能说明文档
 ├── scripts/                 # CLI 工具脚本
-│   └── account_cli.py       # 账户管理命令行工具
+│   ├── account_cli.py       # 账户管理命令行工具
+│   ├── trade_cli.py         # 交易管理命令行工具
+│   └── watchlist_cli.py     # 自选股管理命令行工具
 ├── references/              # 参考文档
 │   ├── 账户管理.md          # 账户管理详细说明
 │   ├── 交易管理.md          # 交易管理详细说明
@@ -44,6 +46,14 @@ hermes-trade/
   - 查看详情：`./account_cli.py show <ID>`
   - 更新账户：`./account_cli.py update <ID> [--name] [--fee] [--note]`
   - 删除账户：`./account_cli.py delete <ID>`
+
+- `trade_cli.py`：交易管理命令行工具
+  - 创建交易：`./trade_cli.py create --account-id <ID> --code <代码> --name <名称> --side <buy|sell> --quantity <数量> --price <价格> --occurred-at <时间> [--note <备注>]`
+  - 列出交易：`./trade_cli.py list [--account-id] [--code]`
+  - 查看详情：`./trade_cli.py show <交易ID>`
+  - 更新交易：`./trade_cli.py update <交易ID> [--quantity] [--price] [--occurred-at] [--note]`
+  - 删除交易：`./trade_cli.py delete <交易ID>`
+  - 盈亏追踪：`./trade_cli.py pnl --account-id <ID> --code <代码> [--price <当前价>] [--detail]`
 
 #### references/
 
@@ -68,27 +78,26 @@ hermes-trade/
 | 表名 | 说明 | 状态 |
 |------|------|------|
 | `account` | 账户信息表 | 已实现 |
-| `trade` | 交易记录表 | 待实现 |
-| `watchlist` | 自选股表 | 待实现 |
+| `trade` | 交易记录表 | 已实现 |
+| `watchlist` | 自选股表 | 已实现 |
 
 ### 表关系说明
 
 ```
 account (账户)
-    ├── 1:N → trade (交易记录)
-    └── 1:N → watchlist (自选股)
+    └── 1:N → trade (交易记录)
 
 trade (交易记录)
     └── N:1 → account (账户)
 
 watchlist (自选股)
-    └── N:1 → account (账户)
+    └── 当前为全局自选池，不直接关联 account
 ```
 
 - 一个账户可以有多条交易记录
-- 一个账户可以有多条自选股记录
 - 交易记录通过 `account_id` 关联账户
-- 自选股通过 `account_id` 关联账户
+- 自选股当前以全局视角维护，使用 `code` 作为唯一键
+- 自选股记录包含 `status`、`systems` 和 `reason`，用于表达全局状态和交易体系关注关系
 
 ### 表详细定义
 
@@ -124,10 +133,11 @@ watchlist (自选股)
 
 ### 自选股管理场景
 
-- 添加自选股
-- 删除自选股
-- 查看自选股列表
-- 按分组管理自选股
+- 添加证券到全局自选池
+- 按状态查看 `watching`、`candidate`、`trading` 证券
+- 查看某个证券当前被哪些交易体系关注
+- 更新证券名称、状态、交易体系或总体原因
+- 删除不再跟踪的证券
 
 ## 注意事项
 
@@ -140,8 +150,6 @@ watchlist (自选股)
 
 本技能后续可扩展的功能包括：
 
-1. **交易记录 CLI**：记录买入、卖出交易
-2. **收益统计 CLI**：按证券统计收益情况
-3. **自选股 CLI**：管理自选股列表
-4. **数据导入**：支持从券商交割单导入交易记录
-5. **数据导出**：导出交易记录和收益统计报告
+1. **数据导入**：支持从券商交割单导入交易记录
+2. **数据导出**：导出交易记录和收益统计报告
+3. **持仓快照**：保存阶段性持仓快照，但不作为唯一真相源
