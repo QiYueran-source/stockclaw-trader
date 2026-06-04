@@ -7,3 +7,4 @@ click
 rtk-hermes
 tushare
 ddgs
+pyyaml

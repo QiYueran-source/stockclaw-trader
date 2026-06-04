@@ -17,8 +17,10 @@ docker exec -u hermes hermes-trader hermes skills install tencent-news --yes
 
 # 本地技能迁移
 docker cp ${ROOT_DIR}/skills/. hermes-trader:/opt/data/skills/
-docker exec -u hermes hermes-trader chown -R hermes:hermes /opt/data/skills
-docker exec -u hermes hermes-trader find /opt/data/skills -name "*.py" -type f -exec chmod +x {} \;
+docker exec -u hermes hermes-trader chown -R hermes:hermes /opt/data/skills/hermes-trade
+docker exec -u hermes hermes-trader chown -R hermes:hermes /opt/data/skills/knowlegde-graph
+docker exec -u hermes hermes-trader find /opt/data/skills/hermes-trade -name "*.py" -type f -exec chmod +x {} \;
+docker exec -u hermes hermes-trader find /opt/data/skills/knowlegde-graph -name "*.py" -type f -exec chmod +x {} \;
 
 # 查看技能
 docker exec -u hermes hermes-trader hermes skills list

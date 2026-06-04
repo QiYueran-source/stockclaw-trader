@@ -10,3 +10,6 @@ __pycache__/
 # 日志
 *.log
 logs/
+
+# 数据库
+*.db
