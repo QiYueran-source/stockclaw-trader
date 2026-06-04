@@ -8,3 +8,6 @@ rtk-hermes
 tushare
 ddgs
 pyyaml
+alibabacloud_bailian20231229
+alibabacloud_tea_openapi
+alibabacloud_tea_util
