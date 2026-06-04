@@ -44,12 +44,13 @@ def remove(doc_path, doc_uuid):
 @cli.command()
 @click.option("--uuid", "doc_uuid", help="按 UUID 查询")
 @click.option("--path", "doc_path", help="按路径查询（相对于 knowledge 根目录）")
-def query(doc_uuid, doc_path):
-    """查询文档及其关系"""
+@click.option("--depth", type=int, default=1, help="查询深度，默认 1（仅直接邻居）")
+def query(doc_uuid, doc_path, depth):
+    """查询文档及其关系，支持指定查询深度"""
     if doc_uuid:
-        query_by_uuid(doc_uuid)
+        query_by_uuid(doc_uuid, depth)
     elif doc_path:
-        query_by_path(doc_path)
+        query_by_path(doc_path, depth)
     else:
         click.echo("错误: 需要指定 --uuid 或 --path", err=True)
 
