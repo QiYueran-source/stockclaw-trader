@@ -9,9 +9,8 @@ from pathlib import Path
 import click
 import yaml
 
+from .config import KNOWLEDGE_ROOT
 from .db import get_db
-
-KNOWLEDGE_ROOT = Path(__file__).parent.parent.parent.parent.parent / "knowledge"
 
 
 def parse_frontmatter(content: str) -> dict:

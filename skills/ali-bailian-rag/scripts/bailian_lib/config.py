@@ -6,7 +6,20 @@ import os
 from pathlib import Path
 
 SKILL_ROOT = Path(__file__).resolve().parent.parent.parent
-KNOWLEDGE_ROOT = SKILL_ROOT.parent.parent / "knowledge"
+_DEFAULT_KNOWLEDGE_ROOT = Path("/hermes-trader/knowledge")
+# 宿主机开发：技能位于 <repo>/skills/ali-bailian-rag/scripts/bailian_lib/
+_DEV_FALLBACK = Path(__file__).resolve().parent.parent.parent.parent.parent / "knowledge"
+
+
+def resolve_knowledge_root() -> Path:
+    if env := os.environ.get("KNOWLEDGE_ROOT", "").strip():
+        return Path(env)
+    if _DEFAULT_KNOWLEDGE_ROOT.is_dir():
+        return _DEFAULT_KNOWLEDGE_ROOT
+    return _DEV_FALLBACK
+
+
+KNOWLEDGE_ROOT = resolve_knowledge_root()
 
 CATEGORY_ID = os.environ.get("BAILIAN_CATEGORY_ID", "default")
 PARSER = "DASHSCOPE_DOCMIND"
