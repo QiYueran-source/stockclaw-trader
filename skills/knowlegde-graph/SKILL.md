@@ -45,9 +45,10 @@ knowlegde-graph/
 │       ├── __init__.py
 │       ├── db.py                # 数据库初始化与连接管理
 │       ├── sync.py              # sync / remove / rebuild 逻辑
-│       └── query.py             # 查询逻辑
+│       └── query.py             # 查询逻辑（支持 depth 参数）
 ├── references/                  # 参考文档
-│   └── 建库设计.md              # 建库设计详细说明
+│   ├── 建库设计.md              # 建库设计详细说明
+│   └── 查询设计.md              # 查询设计详细说明
 └── database/                    # 数据库存储目录
     └── knowledge_graph.db       # SQLite 数据库文件
 ```
@@ -125,17 +126,30 @@ links (文档关系)
 
 ### query - 查询文档及关系
 
-查询文档基本信息及其出入边关系。
+查询文档基本信息及其出入边关系，支持指定查询深度。
 
 ```bash
-# 按路径查询
+# 按路径查询（默认 depth=1）
 ./kg_cli.py query --path <相对于 knowledge 根目录的路径>
 
-# 按 UUID 查询
+# 按 UUID 查询（默认 depth=1）
 ./kg_cli.py query --uuid <文档 UUID>
+
+# 指定深度查询
+./kg_cli.py query --path A.md --depth 2
+./kg_cli.py query --uuid 1234567890abcdef --depth 3
 ```
 
-输出示例：
+#### depth 参数说明
+
+| depth | 行为 |
+|-------|------|
+| `1`（默认） | 同时展示直接入边和出边 |
+| `>1` | 使用 BFS 查询多层出边，用 visited set 防回环 |
+
+#### 输出示例
+
+**depth=1 输出：**
 
 ```
 UUID:   1234567890abcdef1234567890abcdef
@@ -150,7 +164,23 @@ UUID:   1234567890abcdef1234567890abcdef
   <- 交易/笔记/复盘笔记.md (uuid: 11223344...) [基于]
 ```
 
-> 注意：`query` 当前为第一版调试接口，后续可能根据实际使用优化输入方式和输出格式。
+**depth=2 输出：**
+
+```
+UUID:   1
+路径:   A.md
+更新:   2026-06-04 00:00:00
+
+  [1] 1 的出边:
+    -> B.md (uuid: 2) [引用]
+    -> C.md (uuid: 3) [引用]
+
+    [2] 2 的出边:
+      -> A.md (uuid: 1) [引用]
+      -> D.md (uuid: 4) [引用]
+```
+
+详细的查询设计请参考 `references/查询设计.md`。
 
 ### rebuild - 全库重建
 
@@ -173,8 +203,9 @@ UUID:   1234567890abcdef1234567890abcdef
 
 ## 后续扩展
 
-1. **query 优化**：支持按关系类型、标签、关键词查询，支持 `--json` 输出
+1. **query 增强**：支持 `--json` 输出、按关系类型过滤、按标签/关键词查询
 2. **断链检查**：识别 `target_uuid` 或 `target_path` 指向失效文档的关系
 3. **lint/check**：检查正文中的 `[[...]]` 是否都已在 frontmatter 的 `links` 中显式声明
 4. **tags 入库**：支持按标签检索文档
 5. **title 入库**：便于标题检索和结果展示
+6. **路径修复**：发现并修复 target_path 与实际路径不一致的关系
