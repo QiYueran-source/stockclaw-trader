@@ -7,8 +7,9 @@ import re
 from pathlib import Path
 
 import click
+import yaml
 
-from .db import get_db, DATABASE_PATH
+from .db import get_db
 
 KNOWLEDGE_ROOT = Path(__file__).parent.parent.parent.parent.parent / "knowledge"
 
@@ -16,91 +17,22 @@ KNOWLEDGE_ROOT = Path(__file__).parent.parent.parent.parent.parent / "knowledge"
 def parse_frontmatter(content: str) -> dict:
     """从 Markdown 内容中解析 YAML frontmatter
 
-    返回解析后的 dict，如果无 frontmatter 则返回空 dict
+    返回解析后的 dict，如果无 frontmatter 或解析失败则返回空 dict
     """
     match = re.match(r"^---\s*\n(.*?)\n---", content, re.DOTALL)
     if not match:
         return {}
 
     yaml_text = match.group(1)
-    result = {}
-    current_key = None
-    current_list = None
-    current_obj = None
-    current_obj_key = None
-    in_list_of_objs = False
-    obj_indent = 0
+    try:
+        data = yaml.safe_load(yaml_text)
+    except yaml.YAMLError:
+        return {}
 
-    for line in yaml_text.split("\n"):
-        stripped = line.strip()
+    if not isinstance(data, dict):
+        return {}
 
-        if not stripped or stripped.startswith("#"):
-            continue
-
-        indent = len(line) - len(line.lstrip())
-
-        # 顶层 key: value
-        if indent == 0 and ":" in stripped:
-            key, _, val = stripped.partition(":")
-            key = key.strip()
-            val = val.strip()
-
-            if val:
-                # 简单键值对
-                if val.startswith("[") and val.endswith("]"):
-                    # 内联列表如 tags: [a, b]
-                    items = [i.strip().strip("'\"") for i in val[1:-1].split(",") if i.strip()]
-                    result[key] = items
-                else:
-                    result[key] = val.strip("'\"")
-            else:
-                result[key] = None
-                current_key = key
-                current_list = None
-                current_obj = None
-                in_list_of_objs = False
-            continue
-
-        # 列表项（如 tags 下的 - xxx）
-        if indent > 0 and stripped.startswith("- ") and current_key and not in_list_of_objs:
-            if result.get(current_key) is None:
-                result[current_key] = []
-            val = stripped[2:].strip().strip("'\"")
-            result[current_key].append(val)
-            current_list = result[current_key]
-            continue
-
-        # links 列表中的对象项（如 - uuid: xxx）
-        if indent > 0 and stripped.startswith("- ") and current_key == "links":
-            if result.get("links") is None:
-                result["links"] = []
-            current_obj = {}
-            result["links"].append(current_obj)
-            in_list_of_objs = True
-            obj_indent = indent
-
-            # 行内键值对，如 - uuid: xxx
-            rest = stripped[2:].strip()
-            if ":" in rest:
-                k, _, v = rest.partition(":")
-                current_obj[k.strip()] = v.strip().strip("'\"")
-            continue
-
-        # 对象内的键值对（如 path: xxx, relations: [...]）
-        if in_list_of_objs and current_obj is not None and indent > obj_indent:
-            if ":" in stripped:
-                k, _, v = stripped.partition(":")
-                k = k.strip()
-                v = v.strip()
-
-                if v.startswith("[") and v.endswith("]"):
-                    items = [i.strip().strip("'\"") for i in v[1:-1].split(",") if i.strip()]
-                    current_obj[k] = items
-                else:
-                    current_obj[k] = v.strip("'\"")
-            continue
-
-    return result
+    return data
 
 
 def read_document_frontmatter(filepath: Path) -> dict | None:
@@ -110,7 +42,7 @@ def read_document_frontmatter(filepath: Path) -> dict | None:
         filepath: 相对于项目根目录的绝对路径
 
     Returns:
-        解析后的 frontmatter dict，文件不存在或无 frontmatter 返回 None
+        解析后的 frontmatter dict，文件不存在、无 frontmatter 或 uuid 缺失返回 None
     """
     if not filepath.exists():
         return None
