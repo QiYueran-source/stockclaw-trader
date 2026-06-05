@@ -1,0 +1,32 @@
+{
+  "_comment": "红利低波网格 · 512890 红利低波ETF华泰柏瑞",
+  "_base": "default.json",
+
+  "grid": {
+    "total_capital": 8000,
+    "grid_fraction": 12,
+    "per_trade_amount": 660,
+    "per_trade_pct": 8,
+
+    "low_vol_condition": "近5日均振幅 < 0.8%",
+    "buy_step_low": 0.8,
+    "sell_step_low": 0.95,
+    "grid_levels_low": 4,
+
+    "normal_vol_condition": "近5日均振幅 0.8% ~ 1.2%",
+    "buy_step_normal": 1.0,
+    "sell_step_normal": 1.2,
+    "grid_levels_normal": 6,
+
+    "high_vol_condition": "近5日均振幅 > 1.2%",
+    "buy_step_high": 1.3,
+    "sell_step_high": 1.55,
+    "grid_levels_high": 3
+  },
+
+  "selection": {
+    "code": "512890",
+    "name": "红利低波ETF华泰柏瑞",
+    "selected_reason": "流动性最好，日均成交量最大"
+  }
+}
