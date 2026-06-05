@@ -154,4 +154,6 @@ links:
 
 你仅能在 `hermes-trader` 分支中提交代码，不能在其他分支中提交代码。  
 每次修改完，应该及时提交到 `hermes-trader` 分支，避免丢失工作，必要时可以推送到origin仓库的 `hermes-trader` 分支。  
-**每次执行 `git add` 前，必须先执行 `git switch hermes-trader` 确认在正确分支上。**
+**每次执行 `git add` 前，必须先执行 `git switch hermes-trader` 确认在正确分支上。**  
+**推送时使用：** `GIT_SSH_COMMAND="ssh -i /home/hermes/.ssh/id_ed25519 -o StrictHostKeyChecking=yes" git push origin hermes-trader`  
+宿主机 `/home/hermes/.ssh/` 是只读挂载（ro），容器内无法修改宿主机文件。密钥路径 `/home/hermes/.ssh/id_ed25519`，必须通过 `GIT_SSH_COMMAND` 指定，否则 GitHub 拒绝访问。
