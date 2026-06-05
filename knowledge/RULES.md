@@ -153,4 +153,5 @@ links:
 ## git版本控制
 
 你仅能在 `hermes-trader` 分支中提交代码，不能在其他分支中提交代码。  
-每次修改完，应该及时提交到 `hermes-trader` 分支，避免丢失工作，必要时可以推送到origin仓库的 `hermes-trader` 分支。
+每次修改完，应该及时提交到 `hermes-trader` 分支，避免丢失工作，必要时可以推送到origin仓库的 `hermes-trader` 分支。  
+**每次执行 `git add` 前，必须先执行 `git switch hermes-trader` 确认在正确分支上。**
