@@ -13,6 +13,7 @@ import hashlib
 import json
 import os
 import time
+import urllib.request
 from pathlib import Path
 
 import requests
@@ -22,6 +23,41 @@ from alibabacloud_tea_openapi import models as open_api_models
 from alibabacloud_tea_util import models as util_models
 
 from .config import CATEGORY_ID, PARSER, POLL_INTERVAL_SEC, SOURCE_TYPE
+
+
+def _debug_report(hypothesis_id: str, location: str, msg: str, data: dict | None = None) -> None:
+    # #region debug-point sync-upload-hang
+    env_path = Path(".dbg/sync-upload-hang.env")
+    url = "http://127.0.0.1:7777/event"
+    session_id = "sync-upload-hang"
+    try:
+        content = env_path.read_text(encoding="utf-8")
+        for line in content.splitlines():
+            if line.startswith("DEBUG_SERVER_URL="):
+                url = line.split("=", 1)[1].strip()
+            elif line.startswith("DEBUG_SESSION_ID="):
+                session_id = line.split("=", 1)[1].strip()
+    except OSError:
+        return
+    payload = {
+        "sessionId": session_id,
+        "runId": "pre-fix",
+        "hypothesisId": hypothesis_id,
+        "location": location,
+        "msg": f"[DEBUG] {msg}",
+        "data": data or {},
+        "ts": int(time.time() * 1000),
+    }
+    try:
+        req = urllib.request.Request(
+            url,
+            data=json.dumps(payload).encode(),
+            headers={"Content-Type": "application/json"},
+        )
+        urllib.request.urlopen(req, timeout=2).read()
+    except Exception:
+        pass
+    # #endregion
 
 
 def _raise_if_api_failed(response, action: str) -> None:
@@ -97,6 +133,7 @@ def _normalize_upload_headers(headers) -> dict[str, str]:
 
 
 def upload_file(pre_signed_url, headers, file_path):
+    _debug_report("B", "api.py:upload_file:start", "start upload_file", {"file_path": str(file_path), "url_prefix": pre_signed_url[:80]})
     upload_headers = _normalize_upload_headers(headers)
     with open(file_path, "rb") as f:
         file_content = f.read()
@@ -109,6 +146,7 @@ def upload_file(pre_signed_url, headers, file_path):
         },
         timeout=120,
     )
+    _debug_report("B", "api.py:upload_file:end", "finish upload_file", {"status_code": response.status_code})
     response.raise_for_status()
 
 
@@ -175,6 +213,7 @@ def wait_file_parsed(client, workspace_id, file_id) -> None:
     while True:
         response = describe_file(client, workspace_id, file_id)
         status = response.body.data.status
+        _debug_report("C", "api.py:wait_file_parsed", "poll file parse status", {"file_id": file_id, "status": status})
         if status == "PARSE_SUCCESS":
             return
         if status in ("INIT", "PARSING"):
@@ -187,6 +226,7 @@ def wait_index_job(client, workspace_id, job_id, index_id) -> None:
     while True:
         response = get_index_job_status(client, workspace_id, job_id, index_id)
         status = response.body.data.status
+        _debug_report("D", "api.py:wait_index_job", "poll index job status", {"job_id": job_id, "index_id": index_id, "status": status})
         if status == "COMPLETED":
             return
         if status in ("PENDING", "RUNNING"):
@@ -213,25 +253,31 @@ def upload_and_import_to_index(
     file_md5 = calculate_md5(file_path)
     file_size = get_file_size(file_path)
 
+    _debug_report("A", "api.py:upload_and_import_to_index:lease", "apply lease start", {"cloud_name": cloud_name, "file_size": file_size})
     lease_response = apply_lease(client, category_id, cloud_name, file_md5, file_size, workspace_id)
     _raise_if_api_failed(lease_response, "申请上传租约")
     lease_id = lease_response.body.data.file_upload_lease_id
     upload_url = lease_response.body.data.param.url
     upload_headers = lease_response.body.data.param.headers
+    _debug_report("A", "api.py:upload_and_import_to_index:lease", "apply lease success", {"lease_id": lease_id})
 
     upload_file(upload_url, upload_headers, file_path)
 
+    _debug_report("B", "api.py:upload_and_import_to_index:add_file", "add_file start", {"lease_id": lease_id})
     add_response = add_file(client, lease_id, parser, category_id, workspace_id)
     _raise_if_api_failed(add_response, "导入数据连接层")
     file_id = add_response.body.data.file_id
+    _debug_report("B", "api.py:upload_and_import_to_index:add_file", "add_file success", {"file_id": file_id})
 
     wait_file_parsed(client, workspace_id, file_id)
 
+    _debug_report("D", "api.py:upload_and_import_to_index:index_job", "submit index job start", {"file_id": file_id, "index_id": index_id})
     index_add_response = submit_index_add_documents_job(
         client, workspace_id, index_id, file_id, source_type,
     )
     _raise_if_api_failed(index_add_response, "提交知识库导入任务")
     job_id = index_add_response.body.data.id
+    _debug_report("D", "api.py:upload_and_import_to_index:index_job", "submit index job success", {"job_id": job_id})
     wait_index_job(client, workspace_id, job_id, index_id)
 
     return file_id
