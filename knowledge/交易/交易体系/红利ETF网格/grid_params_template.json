@@ -1,0 +1,134 @@
+{
+  "_comment": "红利低波日间网格体系 · 条件单参数模板",
+  "_note": "所有参数均为示例，实际使用前需根据近5日振幅动态计算更新",
+
+  "system": {
+    "name": "红利低波ETF日间网格",
+    "maturity": "候选体系",
+    "last_updated": "2026-06-05"
+  },
+
+  "selection_rule": {
+    "_comment": "3个红利低波ETF选费率最低的",
+    "candidates": [
+      {"code": "512890", "name": "红利低波ETF华泰柏瑞", "manage_fee": "0.50%", "custodian_fee": "0.10%", "total_fee": "0.60%"},
+      {"code": "515080", "name": "中证红利ETF招商", "manage_fee": "0.20%", "custodian_fee": "0.10%", "total_fee": "0.30%"},
+      {"code": "515180", "name": "红利ETF易方达", "manage_fee": "0.15%", "custodian_fee": "0.05%", "total_fee": "0.20%"}
+    ],
+    "selected": {
+      "code": "515180",
+      "name": "红利ETF易方达",
+      "reason": "综合费率最低（管理费0.15%+托管费0.05%=0.20%/年）"
+    },
+    "data_source": "Tushare fund_basic接口，字段m_fee=管理费率，c_fee=托管费率"
+  },
+
+  "grid_params": {
+    "total_capital": 8000,
+    "grid_fraction": 12,
+    "per_trade_amount_cny": 660,
+    "per_trade_shares": "round(per_trade_amount_cny / latest_price, -10)，100股整数倍",
+    "max_grid_levels": 12,
+
+    "dynamic_calculation": {
+      "_comment": "每日根据近5日振幅动态计算，系数0.7~1.0可调",
+      "market_regime": {
+        "low_volatility": {
+          "condition": "近5日均振幅 < 0.8%",
+          "buy_drop": 1.0,
+          "sell_rise": 1.15,
+          "grid_levels": 4
+        },
+        "normal_volatility": {
+          "condition": "近5日均振幅 0.8% ~ 1.5%",
+          "buy_drop": 1.2,
+          "sell_rise": 1.4,
+          "grid_levels": 6
+        },
+        "high_volatility": {
+          "condition": "近5日均振幅 > 1.5%",
+          "buy_drop": 1.5,
+          "sell_rise": 1.75,
+          "grid_levels": 3
+        }
+      }
+    },
+
+    "asymmetric_step_rule": {
+      "_comment": "非对称：卖出步长 = 买入步长 × 1.15~1.2，覆盖基数缩水",
+      "sell_multiplier": 1.15
+    }
+  },
+
+  "condition_order_template": {
+    "type": "成交驱动型条件单",
+    "param_definitions": {
+      "1_标的名称": {
+        "value": "${selected_etf_code} ${selected_etf_name}",
+        "source": "selection_rule.selected"
+      },
+      "2_初始基准价格": {
+        "value": "${latest_price_at_1430}",
+        "source": "Tushare fund_daily, 14:30取最新价",
+        "update": "每日14:30更新"
+      },
+      "3_涨幅": {
+        "value": "${sell_rise}%",
+        "source": "dynamic_calculation[market_regime].sell_rise",
+        "note": "相对基准价，非对称"
+      },
+      "4_跌幅": {
+        "value": "${buy_drop}%",
+        "source": "dynamic_calculation[market_regime].buy_drop",
+        "note": "相对基准价，动态计算"
+      },
+      "5_每笔买入": {
+        "value": "${per_trade_shares}股",
+        "source": "grid_params.per_trade_shares",
+        "note": "动态股数，公式=round(每笔金额/最新价, -10)取100股整数倍"
+      },
+      "6_每笔卖出": {
+        "value": "${per_trade_shares}股",
+        "source": "grid_params.per_trade_shares",
+        "note": "动态股数，等额卖出，不攒底仓"
+      },
+      "7_有效价格区间": {
+        "lower_bound": "基准价 × (1 - buy_drop% × grid_levels)",
+        "upper_bound": "基准价 × (1 + sell_rise% × grid_levels)",
+        "note": "极端行情保护，超出区间暂停交易"
+      },
+      "8_持仓控制": {
+        "min_position": 0,
+        "max_position": "总资金 × 50%",
+        "note": "无底仓，最大持仓4000元，一半资金做网格，一半留作安全垫"
+      },
+      "9_倍数委托": {
+        "value": false,
+        "note": "否，每次固定一份"
+      },
+      "10_盘后更新基准价格": {
+        "value": true,
+        "note": "每日14:30取最新价作为新基准价"
+      },
+      "11_持续时间": {
+        "value": "当日有效",
+        "note": "日间网格，不跨天"
+      }
+    }
+  },
+
+  "execution_schedule": {
+    "daily": {
+      "14:30": "取Tushare最新价，计算近5日均振幅，确定市场状态，生成条件单参数",
+      "14:35": "提交条件单至券商APP",
+      "14:50": "确认条件单生效"
+    }
+  },
+
+  "risk_limits": {
+    "single_trade_max": "总资金 × 10%（约800元）",
+    "max_position": "总资金 × 50%（约4000元）",
+    "max_consecutive_down_trades": "grid_fraction（6次）",
+    "pause_condition": "有效价格区间被击穿 → 暂停交易，重新评估"
+  }
+}
