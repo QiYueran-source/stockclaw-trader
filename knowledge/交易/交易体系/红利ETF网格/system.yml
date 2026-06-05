@@ -2,8 +2,8 @@
 uuid: f5a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5
 system-id: div_etf_grid_trade
 system-name: 红利ETF网格交易体系
-system-overview: "基于红利ETF日间网格交易，不保留底仓，跌买涨卖。步长基于近5日均振幅动态计算，支持多标的选择池，参数与文档分离。"
-updated_at: 2026-06-05T16:00:00Z
+system-overview: "基于红利ETF日间网格交易，不保留底仓，跌买涨卖。步长基于近5日均振幅动态计算，支持多标的选择池，参数与文档分离，配备每日复盘→计划→提醒的完整运作SOP。"
+updated_at: 2026-06-05T17:00:00Z
 maturity: 候选体系
 directory:
   - "红利网格交易体系规则.md: 总纲，体系架构与设计原则"
