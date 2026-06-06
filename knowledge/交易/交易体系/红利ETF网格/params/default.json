@@ -29,11 +29,11 @@
 
     "data_source_price": "Tushare fund_daily",
     "data_source_fee": "Tushare fund_basic",
-    "update_time": "14:30",
-    "update_minutes_after": "14:35",
-    "deploy_window": "14:35-14:50",
-    "update_method": "是，每日14:30取最新价作为新基准价",
-    "baseline_reset_rule": "每日14:30重置为最新收盘价，隔日不继承前日网格",
+    "update_time": "09:25",
+    "update_minutes_after": "09:30",
+    "deploy_window": "09:30-10:00",
+    "update_method": "是，每日9:25取集合竞价开盘价作为新基准价",
+    "baseline_reset_rule": "每日09:25重置为开盘价，隔日不继承前日网格",
     "condition_duration": "当日有效",
     "execute_multi_order": "否"
   },
@@ -48,7 +48,7 @@
     "single_trade_max": 800,
     "single_trade_max_pct": 10,
 
-    "max_position": 4000,
+    "max_position": 6000,
     "max_position_pct": 50,
     "max_hold_orders": 6,
 

@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/opt/hermes/.venv/bin/python3
 """
 红利ETF网格 · 每日自动化脚本
 
@@ -274,14 +274,15 @@ trade_type: 模拟交易
     plan_content += f"|------|-----|\n"
     plan_content += f"| 日期 | {tomorrow} |\n"
     plan_content += f"| 标的 | {code} {name} |\n"
-    plan_content += f"| 最新价 | {latest_price} |\n"
+    plan_content += f"| 最新价（参考） | {latest_price} | 昨日收盘价，实际基准价以次日9:25开盘价为准 |\n"
     plan_content += f"| 近5日日均振幅 | {amp_5:.2f}% |\n"
     plan_content += f"| 市场状态 | {market_state} |\n"
     plan_content += f"| 体系 | 红利ETF网格交易体系 |\n\n"
     plan_content += f"## 明日条件单参数\n\n"
     plan_content += f"| 参数 | 值 |\n"
     plan_content += f"|------|-----|\n"
-    plan_content += f"| 初始基准价 | {latest_price} |\n"
+    plan_content += f"| 基准价取价时点 | 9:25 集合竞价开盘价 |\n"
+    plan_content += f"| 初始基准价（参考） | {latest_price} | 实际以次日9:25开盘价为准，开盘后重新计算 |\n"
     plan_content += f"| 买入步长 | 跌{buy_step}%触发 |\n"
     plan_content += f"| 卖出步长 | 涨{sell_step}%触发 |\n"
     plan_content += f"| 每笔买入 | {per_shares}份 ≈ {per_amount_actual:.0f}元 |\n"
@@ -311,15 +312,17 @@ trade_type: 模拟交易
     print()
     print(f"📅 生成日期：{today}")
     print()
-    print("📊 明日参数：")
-    print(f"  基准价：{latest_price}")
+    print(f"📊 明日参数：")
+    print(f"  基准价取价：9:25 集合竞价开盘价（参考 {latest_price}）")
     print(f"  市场状态：{market_state}（振幅 {amp_5:.2f}%）")
     print(f"  买入步长：跌 {buy_step}%")
     print(f"  卖出步长：涨 {sell_step}%")
-    print(f"  每笔交易：{per_shares}份 ≈ {per_amount_actual:.0f}元")
+    print(f"  每笔交易：{per_shares}份 ≈ {per_amount_actual:.0f}元（开盘后按实际开盘价重算）")
     print(f"  网格档数：{grid_levels}档")
-    print(f"  价格区间：[{price_lower}, {price_upper}]")
+    print(f"  价格区间：[{price_lower}, {price_upper}]（参考值，开盘后重算）")
     print(f"  最大持仓：{max_position}元")
+    print()
+    print("⏰ 流程：9:25开盘→9:30提交条件单→10:00前确认")
     print()
     print("💡 今天的成交记录发一下，我来帮你复盘。")
     print()

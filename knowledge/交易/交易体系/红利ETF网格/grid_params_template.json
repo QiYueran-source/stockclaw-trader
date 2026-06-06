@@ -68,9 +68,9 @@
         "source": "selection_rule.selected"
       },
       "2_初始基准价格": {
-        "value": "${latest_price_at_1430}",
-        "source": "Tushare fund_daily, 14:30取最新价",
-        "update": "每日14:30更新"
+        "value": "${opening_price_at_0925}",
+        "source": "集合竞价开盘价，9:25定格",
+        "update": "每日9:25开盘后取实际开盘价"
       },
       "3_涨幅": {
         "value": "${sell_rise}%",
@@ -106,9 +106,9 @@
         "value": false,
         "note": "否，每次固定一份"
       },
-      "10_盘后更新基准价格": {
+      "10_开盘更新基准价格": {
         "value": true,
-        "note": "每日14:30取最新价作为新基准价"
+        "note": "每日9:25取集合竞价开盘价作为新基准价"
       },
       "11_持续时间": {
         "value": "当日有效",

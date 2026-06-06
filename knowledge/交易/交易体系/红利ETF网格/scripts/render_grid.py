@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/opt/hermes/.venv/bin/python3
 """
 红利低波网格 · 参数渲染工具
 
