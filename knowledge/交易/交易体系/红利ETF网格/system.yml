@@ -6,7 +6,7 @@ system-overview: "基于红利ETF日间网格交易，不保留底仓，跌买�
 updated_at: 2026-06-05T17:00:00Z
 maturity: 候选体系
 directory:
-  - "红利网格交易体系规则.md: 总纲与索引"
+  - "体系介绍.md: 总纲与索引"
   - "选股.md: 标的筛选，多标的候选池"
   - "网格参数.md: 模板（含{{section.key}}占位符）"
   - "风控.md: 模板（含{{section.key}}占位符）"
