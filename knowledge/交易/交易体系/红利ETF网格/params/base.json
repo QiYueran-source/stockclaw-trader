@@ -1,0 +1,66 @@
+{
+  "_comment": "红利低波网格 · 用户外部参数（手动配置，长期不变）",
+  "_desc": "仅包含用户决策参数，不参与计算。grid_daily 读取后与计算结果合并输出最终 JSON。",
+
+  "grid": {
+    "total_capital": 8000,
+    "grid_fraction": 12,
+    "per_trade_amount": 660,
+    "per_trade_pct": 8,
+
+    "low_vol_condition": "近5日均振幅 < 0.8%",
+    "buy_step_low": 1.0,
+    "sell_step_low": 1.15,
+    "grid_levels_low": 4,
+
+    "normal_vol_condition": "近5日均振幅 0.8% ~ 1.5%",
+    "buy_step_normal": 1.2,
+    "sell_step_normal": 1.4,
+    "grid_levels_normal": 6,
+
+    "high_vol_condition": "近5日均振幅 > 1.5%",
+    "buy_step_high": 1.5,
+    "sell_step_high": 1.75,
+    "grid_levels_high": 3,
+
+    "sell_multiplier": 1.15,
+    "sell_multiplier_minus_one": 15,
+
+    "per_trade_shares_formula": "round(per_trade_amount / latest_price, -10)，100股整数倍",
+    "execute_multi_order": "否",
+
+    "data_source_price": "Tushare fund_daily",
+    "data_source_fee": "Tushare fund_basic",
+    "update_time": "09:25",
+    "update_minutes_after": "09:30",
+    "deploy_window": "09:30-10:00",
+    "baseline_reset_rule": "每日09:25重置为开盘价，隔日不继承前日网格",
+    "update_method": "是，每日09:25取集合竞价开盘价作为新基准价",
+    "condition_duration": "当日有效"
+  },
+
+  "risk": {
+    "total_capital": 8000,
+    "reserve_capital": 3000,
+    "reserve_capital_pct": 30,
+    "regular_capital": 7000,
+    "regular_capital_pct": 70,
+
+    "single_trade_max": 800,
+    "single_trade_max_pct": 10,
+
+    "max_position": 6000,
+    "max_position_pct": 50,
+    "max_hold_orders": 6,
+
+    "price_lower_limit_pct": 25,
+    "price_upper_limit_pct": 30,
+
+    "volatility_adjusted_buy": 1.8,
+    "volatility_adjusted_sell": 2.1,
+
+    "pause_buy_on_limit_breach": true,
+    "pause_sell_on_limit_breach": true,
+    "max_consecutive_down_trades": 12
+  }
+}

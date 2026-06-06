@@ -6,14 +6,11 @@
 从 params/*.json 中读取参数值替换占位符，输出完整的 Markdown 到 stdout。
 
 用法：
-  # 使用默认参数
+  # 使用最终 JSON 文件渲染
+  python3 scripts/render_grid.py --template 网格参数.md --json /tmp/2026-06-05_params.json
+
+  # 使用默认 base.json（不推荐，用于开发测试）
   python3 scripts/render_grid.py --template 网格参数.md
-
-  # 指定标的参数
-  python3 scripts/render_grid.py --template 网格参数.md --params params/512890.json
-
-  # 渲染所有模板（先网格参数，后风控规则）
-  python3 scripts/render_grid.py --all --params params/512890.json
 """
 
 import sys
@@ -29,8 +26,6 @@ SYSTEM_DIR = SCRIPT_DIR.parent
 TEMPLATES_DIR = SYSTEM_DIR
 # 默认参数目录
 PARAMS_DIR = SYSTEM_DIR / "params"
-# 默认参数
-DEFAULT_PARAMS = PARAMS_DIR / "default.json"
 
 
 def flatten_json(data, prefix=""):
@@ -51,12 +46,13 @@ def flatten_json(data, prefix=""):
 
 
 def load_params(param_path=None):
-    """加载参数文件，合并到平铺字典。
+    """加载参数文件并 flatten 为平铺字典。
 
-    如果参数文件有 _base 字段，先加载 base 文件再覆盖。
+    param_path: 如果是最终 JSON（grid_daily 输出），直接 flatten；
+                如果是 base.json，直接 flatten。
     """
     if param_path is None:
-        param_path = DEFAULT_PARAMS
+        param_path = PARAMS_DIR / "base.json"
 
     path = Path(param_path)
     if not path.exists():
@@ -64,26 +60,9 @@ def load_params(param_path=None):
         sys.exit(1)
 
     with open(path, "r", encoding="utf-8") as f:
-        raw = json.load(f)
+        data = json.load(f)
 
-    # 如果有 _base，先加载 base
-    base = {}
-    if "_base" in raw:
-        base_path = (path.parent / raw["_base"]).resolve()
-        if base_path.exists():
-            with open(base_path, "r", encoding="utf-8") as f:
-                base = json.load(f)
-        else:
-            print(f"警告：base 文件不存在: {base_path}", file=sys.stderr)
-
-    # 合并：base 被 raw 覆盖
-    merged = {**base, **raw}
-    # 递归合并子字典（如 grid/risk/selection）
-    for key in merged:
-        if key in base and isinstance(base[key], dict) and isinstance(merged[key], dict):
-            merged[key] = {**base[key], **merged[key]}
-
-    return flatten_json(merged)
+    return flatten_json(data)
 
 
 def render_template(template_path, params):
@@ -144,10 +123,10 @@ def main():
         help="模板文件名（相对体系根目录，如 网格参数.md）",
     )
     parser.add_argument(
-        "--params", "-p",
+        "--json", "-j",
         type=str,
         default=None,
-        help=f"参数 JSON 文件路径（默认: {DEFAULT_PARAMS.relative_to(SYSTEM_DIR)}）",
+        help="最终参数 JSON 文件路径（grid_daily 输出的 JSON，推荐）",
     )
     parser.add_argument(
         "--all", "-a",
@@ -162,7 +141,7 @@ def main():
 
     args = parser.parse_args()
 
-    params = load_params(args.params)
+    params = load_params(args.json)
 
     if args.list_params:
         print("=== 可用占位符 ===")
@@ -186,8 +165,9 @@ def main():
 
         rendered = render_template(tpl_path, params)
 
+        json_source = args.json if args.json else "base.json"
         print(f"<!-- 渲染自: {tpl} -->")
-        print(f"<!-- 参数来源: {args.params or DEFAULT_PARAMS.relative_to(SYSTEM_DIR)} -->")
+        print(f"<!-- 参数来源: {json_source} -->")
         print(f"<!-- 渲染时间: $(date -Iseconds) -->")
         print()
         print(rendered)

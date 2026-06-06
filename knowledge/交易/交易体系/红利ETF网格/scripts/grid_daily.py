@@ -65,8 +65,8 @@ print(len(df) if df is not None else 0)
 
 
 def load_params():
-    """加载 default.json"""
-    path = PARAMS_DIR / "default.json"
+    """加载 base.json（用户参数），不含计算结果"""
+    path = PARAMS_DIR / "base.json"
     with open(path) as f:
         return json.load(f)
 
@@ -127,7 +127,13 @@ def mode_morning():
 #  晚间模式 (17:00)
 # ══════════════════════════════════════════
 
-def mode_evening():
+def mode_evening(json_path=None):
+    """晚间计划模式：查询行情 → 计算参数 → 输出JSON。
+    
+    输出格式：JSON 到 stdout（供 agent/render 消费）
+    日志：stderr 前缀 [HH:MM:SS]
+    非交易日静默退出。
+    """
     today = date.today()
     log(f"晚间计划模式 | 日期: {today}")
 
@@ -153,7 +159,6 @@ if df is not None and len(df) > 0:
     r = df.iloc[-1]
     print(f"{{r['close']}}|{{r['high']}}|{{r['low']}}|{{r['vol']}}|{{r['amount']}}")
 else:
-    # 没有今天数据就取最近5天算
     df = pro.fund_daily(ts_code='{ts_code}', start_date='20260101', end_date='{today.strftime("%Y%m%d")}')
     if df is not None and len(df) > 0:
         df = df.sort_values('trade_date')
@@ -201,9 +206,7 @@ else:
     # Step 3: 确定市场状态
     cond_low = grid.get("low_vol_condition", "0.8")
     cond_high = grid.get("high_vol_condition", "1.5")
-    # 提取阈值数字
     import re
-    # 提取阈值数字（从 "< 0.8%" 或 "> 1.5%" 中提取）
     match_low = re.search(r"(?:<|>)\s*([\d.]+)", str(cond_low))
     match_high = re.search(r"(?:<|>)\s*([\d.]+)", str(cond_high))
     low_threshold = float(match_low.group(1)) if match_low else 0.8
@@ -238,94 +241,53 @@ else:
     price_upper = round(latest_price * (1 + sell_step / 100 * grid_levels), 3)
     log(f"价格区间: [{price_lower}, {price_upper}]")
 
-    # Step 6: 生成交易计划文档
-    tomorrow = date.today()
-    plan_dir = TRADE_PLAN_DIR / tomorrow.strftime("%Y-%m-%d")
-    plan_dir.mkdir(parents=True, exist_ok=True)
-    plan_path = plan_dir / f"{code}_交易计划.md"
-
     # 计算每笔股数
     per_shares = int((per_trade / latest_price) // 100) * 100
     if per_shares < 100:
         per_shares = 100
     per_amount_actual = per_shares * latest_price
 
-    frontmatter = f"""---
-uuid: {os.urandom(8).hex()}{os.urandom(8).hex()}
-title: {code} 交易计划
-tags:
-  - hermes
-  - 交易计划
-  - 网格
-  - {code}
-updated: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}
-code: {code}
-name: {name}
-systems:
-  - div_etf_grid_trade
-trade_type: 模拟交易
----
+    # Step 6: 合并计算结果到参数中，输出最终 JSON
+    # grid 层：base.json 的 grid + 计算结果覆盖
+    grid_final = {**params["grid"], **{
+        "latest_price": latest_price,
+        "amp_5": round(amp_5, 2),
+        "amp_60": round(amp_60, 2),
+        "market_state": market_state,
+        "buy_step": buy_step,
+        "sell_step": sell_step,
+        "grid_levels": grid_levels,
+        "price_lower": price_lower,
+        "price_upper": price_upper,
+        "per_shares": per_shares,
+        "per_amount": round(per_amount_actual, 0),
+        "baseline_method": "9:25集合竞价开盘价",
+    }}
 
-"""
-    plan_content = frontmatter
-    plan_content += f"# {code} {name} · 交易计划\n\n"
-    plan_content += f"## 基本信息\n\n"
-    plan_content += f"| 项目 | 值 |\n"
-    plan_content += f"|------|-----|\n"
-    plan_content += f"| 日期 | {tomorrow} |\n"
-    plan_content += f"| 标的 | {code} {name} |\n"
-    plan_content += f"| 最新价（参考） | {latest_price} | 昨日收盘价，实际基准价以次日9:25开盘价为准 |\n"
-    plan_content += f"| 近5日日均振幅 | {amp_5:.2f}% |\n"
-    plan_content += f"| 市场状态 | {market_state} |\n"
-    plan_content += f"| 体系 | 红利ETF网格交易体系 |\n\n"
-    plan_content += f"## 明日条件单参数\n\n"
-    plan_content += f"| 参数 | 值 |\n"
-    plan_content += f"|------|-----|\n"
-    plan_content += f"| 基准价取价时点 | 9:25 集合竞价开盘价 |\n"
-    plan_content += f"| 初始基准价（参考） | {latest_price} | 实际以次日9:25开盘价为准，开盘后重新计算 |\n"
-    plan_content += f"| 买入步长 | 跌{buy_step}%触发 |\n"
-    plan_content += f"| 卖出步长 | 涨{sell_step}%触发 |\n"
-    plan_content += f"| 每笔买入 | {per_shares}份 ≈ {per_amount_actual:.0f}元 |\n"
-    plan_content += f"| 每笔卖出 | {per_shares}份 ≈ {per_amount_actual:.0f}元 |\n"
-    plan_content += f"| 网格档数 | {grid_levels}档 |\n"
-    plan_content += f"| 有效价格区间 | [{price_lower}, {price_upper}] |\n"
-    plan_content += f"| 最大持仓 | {max_position}元 |\n"
-    plan_content += f"| 持续时间 | 当日有效 |\n\n"
-    plan_content += f"## 执行状态\n\n"
-    plan_content += f"- [ ] 条件单已提交\n"
-    plan_content += f"- [ ] 条件单已生效\n\n"
+    output = {
+        "metadata": {
+            "date": today.strftime("%Y-%m-%d"),
+            "generated_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        },
+        "selection": {
+            "code": code,
+            "name": name,
+        },
+        "grid": grid_final,
+        "risk": params["risk"],
+    }
+    json_str = json.dumps(output, ensure_ascii=False, indent=2)
 
-    with open(plan_path, "w") as f:
-        f.write(plan_content)
-    log(f"交易计划已生成: {plan_path}")
+    # 写入文件
+    if json_path:
+        p = Path(json_path)
+        p.parent.mkdir(parents=True, exist_ok=True)
+        with open(p, "w", encoding="utf-8") as f:
+            f.write(json_str)
+        log(f"JSON 已写入: {p}")
 
-    # Step 7: 同步知识图谱(仅.md) - best-effort，忽略冲突
-    run([VENV_PYTHON, f"{KG_DIR}/kg_cli.py", "sync",
-         f"--path=交易/交易计划/{tomorrow.strftime('%Y-%m-%d')}/{code}_交易计划.md"], timeout=30)
-    log("知识图谱同步完成（或已存在）")
-
-    # Step 8: 输出简报（cronjob deliver 会发给用户）
-    log("发送晚间简报...")
-    print("\n═══════════════════════════════════")
-    print(f"📌 {name} ({code}) · 明日网格计划已生成")
-    print("═══════════════════════════════════")
-    print()
-    print(f"📅 生成日期：{today}")
-    print()
-    print(f"📊 明日参数：")
-    print(f"  基准价取价：9:25 集合竞价开盘价（参考 {latest_price}）")
-    print(f"  市场状态：{market_state}（振幅 {amp_5:.2f}%）")
-    print(f"  买入步长：跌 {buy_step}%")
-    print(f"  卖出步长：涨 {sell_step}%")
-    print(f"  每笔交易：{per_shares}份 ≈ {per_amount_actual:.0f}元（开盘后按实际开盘价重算）")
-    print(f"  网格档数：{grid_levels}档")
-    print(f"  价格区间：[{price_lower}, {price_upper}]（参考值，开盘后重算）")
-    print(f"  最大持仓：{max_position}元")
-    print()
-    print("⏰ 流程：9:25开盘→9:30提交条件单→10:00前确认")
-    print()
-    print("💡 今天的成交记录发一下，我来帮你复盘。")
-    print()
+    # stdout 打印
+    print(json_str)
 
 
 # ══════════════════════════════════════════
@@ -337,12 +299,14 @@ def main():
     parser = argparse.ArgumentParser(description="红利ETF网格 · 每日自动化")
     parser.add_argument("--mode", "-m", required=True, choices=["morning", "evening"],
                         help="运行模式：morning=早间简报, evening=晚间计划")
+    parser.add_argument("--json-path", "-j", default=None,
+                        help="JSON 输出文件路径（晚��模式）")
     args = parser.parse_args()
 
     if args.mode == "morning":
         mode_morning()
     else:
-        mode_evening()
+        mode_evening(args.json_path)
 
 
 if __name__ == "__main__":
