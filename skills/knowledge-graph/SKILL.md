@@ -192,6 +192,19 @@ UUID:   1
 
 **此命令仅作为修复工具**，当图谱与文档不一致时使用，不应作为日常同步入口。
 
+### 失败记录与重试
+
+```bash
+# 查看失败记录
+./kg_cli.py list-failed
+
+# 排除错误后重试失败项
+./kg_cli.py retry-failed
+./kg_cli.py retry-failed --path 交易/交易体系/网格交易.md
+```
+
+当 `sync` / `remove` 在实际执行过程中失败时，技能会自动把失败信息写入技能目录下的 `runtime/failed-syncs/`。修复方式是先排除根因，再执行重试命令；如果某个文件后续同步成功，对应的 pending 失败记录会自动清理。
+
 ## 注意事项
 
 1. **图谱只认 frontmatter**：正文中的 `[[...]]` 仅用于阅读，不直接参与索引
@@ -200,6 +213,7 @@ UUID:   1
 4. **relations_json 必须是 JSON 数组**：例如 `["引用", "示例"]`
 5. **删除文档要显式同步**：删除文件后不能再依赖 `sync --path`，应调用 `remove`
 6. **依赖 PyYAML**：frontmatter 解析依赖 `yaml` 库
+7. **同步失败会记录临时日志**：执行失败后会写入 `runtime/failed-syncs/`，应先排除错误再重试
 
 ## 后续扩展
 
