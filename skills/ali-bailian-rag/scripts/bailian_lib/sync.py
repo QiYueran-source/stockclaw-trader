@@ -10,8 +10,9 @@ from pathlib import Path
 import click
 
 from . import api
-from .config import KNOWLEDGE_ROOT, index_id, workspace_id
+from .config import KNOWLEDGE_ROOT, SKILL_ROOT, index_id, workspace_id
 from .db import delete_mapping, get_mapping, upsert_mapping
+from .failed_syncs import record_failure, clear_failure
 
 SYNC_EXTENSIONS = {".md", ".txt", ".pdf", ".docx", ".doc", ".html"}
 
@@ -65,6 +66,7 @@ def sync_file(doc_path: str) -> None:
     ws_id = workspace_id()
     idx_id = index_id()
     cloud_name = make_cloud_name(rel)
+    action = "update" if existing else "sync-file"
 
     if existing and existing["content_hash"] == content_hash:
         click.echo(f"跳过: {rel} 内容未变化")
@@ -72,27 +74,35 @@ def sync_file(doc_path: str) -> None:
 
     client = api.create_client()
 
-    if existing:
-        click.echo(f"更新: {rel}（先删除云端旧版本）")
-        api.delete_index_document(client, ws_id, idx_id, existing["file_id"])
-        api.delete_file(client, ws_id, existing["file_id"])
-    else:
-        click.echo(f"新增: {rel}")
+    try:
+        if existing:
+            click.echo(f"更新: {rel}（先删除云端旧版本）")
+            api.delete_index_document(client, ws_id, idx_id, existing["file_id"])
+            api.delete_file(client, ws_id, existing["file_id"])
+        else:
+            click.echo(f"新增: {rel}")
 
-    file_id = api.upload_and_import_to_index(
-        client, filepath, cloud_name, ws_id, idx_id,
-    )
+        file_id = api.upload_and_import_to_index(
+            client, filepath, cloud_name, ws_id, idx_id,
+        )
 
-    upsert_mapping(
-        relative_path=rel,
-        content_hash=content_hash,
-        file_id=file_id,
-        document_id=file_id,
-        index_id=idx_id,
-        cloud_name=cloud_name,
-    )
-    click.echo(f"同步成功: {rel}")
-    click.echo(f"  file_id: {file_id}")
+        upsert_mapping(
+            relative_path=rel,
+            content_hash=content_hash,
+            file_id=file_id,
+            document_id=file_id,
+            index_id=idx_id,
+            cloud_name=cloud_name,
+        )
+        clear_failure(SKILL_ROOT, rel)
+        click.echo(f"同步成功: {rel}")
+        click.echo(f"  file_id: {file_id}")
+    except Exception as exc:
+        record_failure(
+            SKILL_ROOT, action, rel, exc,
+            context={"workspace_id": ws_id, "index_id": idx_id, "cloud_name": cloud_name},
+        )
+        raise
 
 
 def delete_file(doc_path: str) -> None:
@@ -109,11 +119,19 @@ def delete_file(doc_path: str) -> None:
     idx_id = index_id()
     client = api.create_client()
 
-    click.echo(f"删除索引层: {rel} (file_id={existing['file_id']})")
-    api.delete_index_document(client, ws_id, idx_id, existing["file_id"])
+    try:
+        click.echo(f"删除索引层: {rel} (file_id={existing['file_id']})")
+        api.delete_index_document(client, ws_id, idx_id, existing["file_id"])
 
-    click.echo(f"删除数据连接层: {rel} (file_id={existing['file_id']})")
-    api.delete_file(client, ws_id, existing["file_id"])
+        click.echo(f"删除数据连接层: {rel} (file_id={existing['file_id']})")
+        api.delete_file(client, ws_id, existing["file_id"])
 
-    delete_mapping(rel)
-    click.echo(f"删除成功: {rel}")
+        delete_mapping(rel)
+        clear_failure(SKILL_ROOT, rel)
+        click.echo(f"删除成功: {rel}")
+    except Exception as exc:
+        record_failure(
+            SKILL_ROOT, "delete-file", rel, exc,
+            context={"workspace_id": ws_id, "index_id": idx_id, "file_id": existing["file_id"]},
+        )
+        raise

@@ -5,6 +5,7 @@
 import os
 from pathlib import Path
 
+SKILL_ROOT = Path(__file__).resolve().parent.parent.parent
 _DEFAULT_KNOWLEDGE_ROOT = Path("/hermes-trader/knowledge")
 # 宿主机开发：技能位于 <repo>/skills/knowledge-graph/scripts/kg_lib/
 _DEV_FALLBACK = Path(__file__).resolve().parent.parent.parent.parent.parent / "knowledge"

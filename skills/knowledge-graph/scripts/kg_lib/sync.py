@@ -9,8 +9,9 @@ from pathlib import Path
 import click
 import yaml
 
-from .config import KNOWLEDGE_ROOT
+from .config import KNOWLEDGE_ROOT, SKILL_ROOT
 from .db import get_db
+from .failed_syncs import record_failure, clear_failure
 
 
 def parse_frontmatter(content: str) -> dict:
@@ -111,7 +112,11 @@ def sync_document(filepath: Path):
             """, (uuid, target_uuid, target_path, relations_json))
 
         conn.commit()
+        clear_failure(SKILL_ROOT, path_str)
         click.echo(f"同步成功: {path_str} (uuid: {uuid})")
+    except Exception as exc:
+        record_failure(SKILL_ROOT, "sync", path_str, exc, context={"uuid": uuid})
+        raise
     finally:
         conn.close()
 
@@ -149,7 +154,11 @@ def remove_document(filepath: Path = None, uuid: str = None):
         # ON DELETE CASCADE 会自动删除 links 中 source_uuid 的记录
         conn.execute("DELETE FROM documents WHERE uuid = ?", (doc_uuid,))
         conn.commit()
+        clear_failure(SKILL_ROOT, doc_path)
         click.echo(f"删除成功: {doc_path} (uuid: {doc_uuid})")
+    except Exception as exc:
+        record_failure(SKILL_ROOT, "remove", doc_path or str(uuid), exc, context={"uuid": doc_uuid or uuid})
+        raise
     finally:
         conn.close()
 
