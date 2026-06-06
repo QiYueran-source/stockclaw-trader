@@ -13,3 +13,6 @@ logs/
 
 # 数据库
 *.db
+
+# 摘要临时目录
+knowledge/摘要/.abstract/
